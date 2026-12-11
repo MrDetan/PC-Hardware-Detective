@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PC Hardware Detective - Diagnóstico de Apagados y Auditoría de Hardware</title>
+  <meta name="description" content="Informe completo de hardware y diagnóstico especializado de apagados imprevistos en juegos para Windows.">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top App Navigation -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <img src="icon.svg" alt="Detective Logo" class="brand-icon">
+        <div class="brand-text">
+          <h1>Hardware Detective <span class="badge-pro">PRO & CRASH GUARD</span></h1>
+          <p class="tagline">Auditoría de Componentes y Caja Negra de Apagados</p>
+        </div>
+      </div>
+
+      <div class="system-pills" id="system-quick-pills">
+        <div class="pill pill-cpu" title="Procesador"><span class="pill-dot"></span> <span id="quick-cpu">Cargando CPU...</span></div>
+        <div class="pill pill-gpu" title="Tarjeta Gráfica"><span class="pill-dot"></span> <span id="quick-gpu">Cargando GPU...</span></div>
+        <div class="pill pill-ram" title="Memoria RAM"><span class="pill-dot"></span> <span id="quick-ram">Cargando RAM...</span></div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-toggle-blackbox" class="btn btn-outline" title="La Caja Negra guarda los parámetros segundo a segundo antes de que la PC se apague">
+          <span class="live-rec-dot"></span>
+          <span id="blackbox-status-text">Caja Negra: Activa</span>
+        </button>
+        <button id="btn-export-pdf" class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          Exportar Informe
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Crash Emergency Banner (Visible when sudden shutdown is detected) -->
+  <section id="crash-alert-banner" class="crash-banner hidden">
+    <div class="banner-inner">
+      <div class="banner-icon-col">
+        <div class="pulse-danger-ring">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+      </div>
+      <div class="banner-content">
+        <div class="banner-badge">¡APAGADO INESPERADO DETECTADO AL JUGAR!</div>
+        <h2 id="banner-crash-title">Tu PC se apagó de forma súbita el <span id="banner-crash-time">--</span></h2>
+        <p id="banner-crash-desc">
+          Windows confirmó que el equipo sufrió un corte de energía instantáneo (BugCheck 0). La tarjeta gráfica demandó un pico de potencia que sobrepasó la fuente o se activó la protección térmica de emergencia.
+        </p>
+        <div class="banner-meta-row">
+          <span class="meta-tag"><strong>Causa probable:</strong> <span id="banner-crash-culprit">Pico de consumo eléctrico de la GPU / Fuente de Poder</span></span>
+          <span class="meta-tag"><strong>Certeza técnica:</strong> <span id="banner-crash-confidence">92%</span></span>
+        </div>
+      </div>
+      <div class="banner-actions">
+        <button id="btn-go-to-crash-tab" class="btn btn-danger-action">Ver Diagnóstico Completo</button>
+        <button id="btn-ack-crash" class="btn btn-secondary-small">Entendido / Ocultar Alerta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Navigation Tabs -->
+  <nav class="main-tabs-nav">
+    <div class="tabs-container">
+      <button class="tab-btn active" data-tab="tab-crash">
+        <span class="tab-icon">🚨</span>
+        <span class="tab-text">Diagnóstico del Apagado</span>
+        <span id="tab-crash-badge" class="tab-alert-pill">¡Atención!</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-hardware">
+        <span class="tab-icon">💻</span>
+        <span class="tab-text">Informe Completo de Hardware</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-monitor">
+        <span class="tab-icon">⚡</span>
+        <span class="tab-text">Monitor en Vivo & Caja Negra</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-guide">
+        <span class="tab-icon">🛠️</span>
+        <span class="tab-text">Guía de Solución para Juegos</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="main-content">
+
+    <!-- ==================== TAB 1: DIAGNÓSTICO DEL APAGADO ==================== -->
+    <section id="tab-crash" class="tab-pane active">
+      
+      <!-- Top Diagnostic Card -->
+      <div class="glass-card diagnostic-hero-card">
+        <div class="card-header-flex">
+          <div>
+            <span class="section-subtitle">RESULTADO DEL ANÁLISIS FORENSE</span>
+            <h2 id="diag-hero-title">Diagnóstico del Último Apagón de tu PC</h2>
+          </div>
+          <div class="verdict-stamp" id="diag-hero-stamp">
+            <span class="stamp-icon">⚡</span>
+            <span class="stamp-text" id="diag-hero-status">CORTE DE ENERGÍA SÚBITO</span>
+          </div>
+        </div>
+
+        <div class="diag-summary-box">
+          <div class="diag-summary-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          </div>
+          <div class="diag-summary-text">
+            <h3 id="diag-verdict-heading">¿Por qué el juego apagó tu computadora?</h3>
+            <p id="diag-verdict-body">
+              Al exigir gráficos 3D en el juego, tu tarjeta de video <strong>AMD Radeon RX 6650 XT</strong> pasa de consumir poca energía a demandar picos instantáneos de hasta 220W-250W. Cuando la <strong>Fuente de Poder (PSU)</strong> no logra mantener el voltaje en el riel de 12V, o si la temperatura del silicio alcanza el límite de seguridad de 95°C-110°C, los circuitos de protección de la placa madre y la fuente <strong>cortan la corriente inmediatamente</strong> en una fracción de segundo para salvar la computadora de quemarse.
+            </p>
+          </div>
+        </div>
+
+        <!-- Parameters Affected Grid -->
+        <h3 class="subsection-title">Parámetros que estuvieron Afectados o al Límite:</h3>
+        <div class="parameters-grid" id="parameters-grid">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Last Flight Data / Black Box preview -->
+        <div class="flight-data-section">
+          <div class="flight-header">
+            <div>
+              <h4>📦 Datos Registrados en la Caja Negra Antes del Corte</h4>
+              <p class="section-desc">Métricas guardadas segundo a segundo en disco antes de la pérdida de energía.</p>
+            </div>
+            <span class="flight-time-badge" id="flight-time-badge">Última sesión registrada</span>
+          </div>
+
+          <div class="flight-metrics-row" id="flight-metrics-row">
+            <div class="mini-metric-card">
+              <span class="m-label">Uso de Procesador (CPU)</span>
+              <span class="m-value" id="flight-cpu">-- %</span>
+              <span class="m-sub">Ryzen 5 5600G</span>
+            </div>
+            <div class="mini-metric-card">
+              <span class="m-label">Memoria RAM Utilizada</span>
+              <span class="m-value" id="flight-ram">-- GB</span>
+              <span class="m-sub" id="flight-ram-pct">-- % de 16 GB</span>
+            </div>
+            <div class="mini-metric-card">
+              <span class="m-label">Estado de la Tarjeta Gráfica</span>
+              <span class="m-value text-warning" id="flight-gpu">Pico de Potencia</span>
+              <span class="m-sub">RX 6650 XT (Carga 3D Alta)</span>
+            </div>
+            <div class="mini-metric-card">
+              <span class="m-label">Proceso Más Exigente</span>
+              <span class="m-value text-accent" id="flight-top-proc">Videojuego Activo</span>
+              <span class="m-sub">Consumo predominante</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action recommendations box -->
+        <div class="recommendations-box">
+          <h4>💡 ¿Qué debes hacer para jugar sin que se vuelva a apagar?</h4>
+          <ul class="rec-list" id="diag-recommendations-list">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- Shutdown History Table -->
+      <div class="glass-card mt-6">
+        <div class="card-header-flex">
+          <div>
+            <h3>Historial de Apagados Inesperados Registrados en Windows</h3>
+            <p class="section-desc">Eventos Kernel-Power (ID 41) y Cierres Anormales (ID 6008) guardados en tu sistema.</p>
+          </div>
+          <button id="btn-refresh-crashes" class="btn btn-outline-sm">🔄 Volver a Escanear</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-crashes">
+            <thead>
+              <tr>
+                <th>Fecha y Hora</th>
+                <th>Tipo de Evento</th>
+                <th>Código Técnico</th>
+                <th>Diagnóstico en Lenguaje Sencillo</th>
+                <th>Severidad</th>
+              </tr>
+            </thead>
+            <tbody id="crashes-tbody">
+              <tr><td colspan="5" class="text-center py-4">Cargando registros del sistema...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pre-Crash Windows Logs -->
+      <div class="glass-card mt-6">
+        <div class="card-header-flex">
+          <div>
+            <h3>Eventos Previos en Windows (15 Minutos Antes del Apagado)</h3>
+            <p class="section-desc">Advertencias y errores que el sistema alcanzó a guardar en el disco.</p>
+          </div>
+        </div>
+        <div class="logs-feed" id="pre-crash-logs-feed">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: INFORME COMPLETO DE HARDWARE ==================== -->
+    <section id="tab-hardware" class="tab-pane">
+      
+      <div class="hardware-toolbar">
+        <div>
+          <h2>Auditoría Completa de Componentes</h2>
+          <p class="section-desc">Especificaciones reales, fabricante, modelos, velocidades y estado de salud de cada pieza.</p>
+        </div>
+        <div class="toolbar-btns">
+          <button id="btn-copy-specs" class="btn btn-outline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copiar Ficha Técnica
+          </button>
+          <button id="btn-print-report" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Imprimir / Guardar PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Hardware Cards Grid -->
+      <div class="hardware-grid">
+
+        <!-- CPU Card -->
+        <div class="glass-card hw-card" id="card-cpu">
+          <div class="hw-card-top">
+            <div class="hw-icon cpu-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+            </div>
+            <div class="hw-card-title">
+              <span class="hw-category">PROCESADOR (CPU)</span>
+              <h3 id="hw-cpu-name">AMD Ryzen 5 5600G</h3>
+            </div>
+            <span class="status-badge badge-green">Excelente</span>
+          </div>
+
+          <p class="hw-friendly-desc">Es el cerebro principal de tu PC. Se encarga de la física del juego, lógica y cálculos.</p>
+
+          <div class="specs-list">
+            <div class="spec-row">
+              <span class="spec-name">Núcleos Físicos</span>
+              <span class="spec-val" id="hw-cpu-cores">6 Núcleos</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Hilos de Procesamiento</span>
+              <span class="spec-val" id="hw-cpu-threads">12 Hilos</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Velocidad Máxima</span>
+              <span class="spec-val" id="hw-cpu-speed">3.90 GHz (Boost ~4.4 GHz)</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Memoria Caché L3</span>
+              <span class="spec-val" id="hw-cpu-cache">16 MB</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Socket / Zócalo</span>
+              <span class="spec-val" id="hw-cpu-socket">AM4</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GPU Card -->
+        <div class="glass-card hw-card" id="card-gpu">
+          <div class="hw-card-top">
+            <div class="hw-icon gpu-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <div class="hw-card-title">
+              <span class="hw-category">TARJETA GRÁFICA (GPU DEDICADA)</span>
+              <h3 id="hw-gpu-name">AMD Radeon RX 6650 XT</h3>
+            </div>
+            <span class="status-badge badge-blue">Gaming Pro</span>
+          </div>
+
+          <p class="hw-friendly-desc">Genera todos los gráficos y texturas 3D del videojuego. Es la que más energía consume.</p>
+
+          <div class="specs-list">
+            <div class="spec-row">
+              <span class="spec-name">Memoria de Video (VRAM)</span>
+              <span class="spec-val" id="hw-gpu-vram">8 GB GDDR6</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Versión de Controlador (Driver)</span>
+              <span class="spec-val" id="hw-gpu-driver">32.0.21045.5002</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Resolución Actual</span>
+              <span class="spec-val" id="hw-gpu-res">1920 x 1080 @ 60Hz</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Consumo Típico</span>
+              <span class="spec-val">175W (Picos transitorios de 220W+)</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Fuente de Poder Aconsejada</span>
+              <span class="spec-val text-warning">Mínimo 550W - 650W Calidad</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RAM Card -->
+        <div class="glass-card hw-card" id="card-ram">
+          <div class="hw-card-top">
+            <div class="hw-icon ram-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 19v-3"/><path d="M10 19v-3"/><path d="M14 19v-3"/><path d="M18 19v-3"/><rect x="2" y="5" width="20" height="11" rx="2"/></svg>
+            </div>
+            <div class="hw-card-title">
+              <span class="hw-category">MEMORIA RAM</span>
+              <h3 id="hw-ram-total">16 GB DDR4</h3>
+            </div>
+            <span class="status-badge badge-warning" id="hw-ram-badge">Single Channel</span>
+          </div>
+
+          <p class="hw-friendly-desc">La memoria ultra rápida donde se cargan los juegos abiertos.</p>
+
+          <div class="specs-list">
+            <div class="spec-row">
+              <span class="spec-name">Capacidad Total</span>
+              <span class="spec-val" id="hw-ram-capacity">16.0 GB</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Velocidad Configurada</span>
+              <span class="spec-val" id="hw-ram-speed">3200 MHz</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Ranuras Ocupadas</span>
+              <span class="spec-val" id="hw-ram-slots">1 de 4 ranuras (DIMM 1)</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Fabricante / Módulo</span>
+              <span class="spec-val" id="hw-ram-brand">Kingston DDR4</span>
+            </div>
+          </div>
+
+          <div class="tip-card-small">
+            <strong>💡 Consejo Pro:</strong> Tienes 1 solo stick de 16 GB. Si en el futuro añades otro stick idéntico para tener <strong>Dual Channel</strong>, tus juegos ganarán entre un 15% y 25% más de fluidez y estabilidad.
+          </div>
+        </div>
+
+        <!-- Storage Card -->
+        <div class="glass-card hw-card" id="card-storage">
+          <div class="hw-card-top">
+            <div class="hw-icon storage-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            </div>
+            <div class="hw-card-title">
+              <span class="hw-category">ALMACENAMIENTO (DISCOS)</span>
+              <h3 id="hw-disk-model">ADATA SU630 SSD</h3>
+            </div>
+            <span class="status-badge badge-green">Salud OK</span>
+          </div>
+
+          <p class="hw-friendly-desc">Donde están instalados Windows, tus programas y todos tus juegos.</p>
+
+          <div class="specs-list" id="hw-storage-list">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="volumes-bars mt-3" id="hw-volumes-bars">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Motherboard & BIOS Card -->
+        <div class="glass-card hw-card" id="card-mobo">
+          <div class="hw-card-top">
+            <div class="hw-icon mobo-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="8" cy="16" r="1"/><circle cx="16" cy="16" r="1"/><path d="M12 9v6"/><path d="M9 12h6"/></svg>
+            </div>
+            <div class="hw-card-title">
+              <span class="hw-category">PLACA MADRE & BIOS</span>
+              <h3 id="hw-mobo-name">Gigabyte B550M DS3H AC R2</h3>
+            </div>
+            <span class="status-badge badge-blue">Chipset B550</span>
+          </div>
+
+          <p class="hw-friendly-desc">Es la columna vertebral que conecta todos los componentes entre sí.</p>
+
+          <div class="specs-list">
+            <div class="spec-row">
+              <span class="spec-name">Fabricante</span>
+              <span class="spec-val" id="hw-mobo-manuf">Gigabyte Technology Co., Ltd.</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Modelo Exacto</span>
+              <span class="spec-val" id="hw-mobo-model">B550M DS3H AC R2</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Versión de BIOS</span>
+              <span class="spec-val" id="hw-bios-ver">F1 (Versión inicial de fábrica)</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Fecha de la BIOS</span>
+              <span class="spec-val" id="hw-bios-date">08/01/2025</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Operating System Card -->
+        <div class="glass-card hw-card" id="card-os">
+          <div class="hw-card-top">
+            <div class="hw-icon os-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
+            </div>
+            <div class="hw-card-title">
+              <span class="hw-category">SISTEMA OPERATIVO</span>
+              <h3 id="hw-os-name">Windows 11 Pro 64-bit</h3>
+            </div>
+            <span class="status-badge badge-green">Activo</span>
+          </div>
+
+          <p class="hw-friendly-desc">Plataforma base de software que coordina las aplicaciones.</p>
+
+          <div class="specs-list">
+            <div class="spec-row">
+              <span class="spec-name">Edición y Compilación</span>
+              <span class="spec-val" id="hw-os-version">Build 10.0.26200</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Último Inicio de Windows</span>
+              <span class="spec-val" id="hw-os-boottime">--</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-name">Tiempo Encendido Actual</span>
+              <span class="spec-val" id="hw-os-uptime">-- horas</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MONITOR EN TIEMPO REAL & CAJA NEGRA ==================== -->
+    <section id="tab-monitor" class="tab-pane">
+      <div class="card-header-flex">
+        <div>
+          <h2>Monitor en Tiempo Real & Caja Negra</h2>
+          <p class="section-desc">Monitorea el comportamiento de tu hardware mientras juegas. Si la PC se apaga, los últimos segundos quedan salvados en el disco.</p>
+        </div>
+        <div class="live-status-indicator">
+          <span class="pulse-beacon"></span>
+          <span>Grabando Telemetría en Vivo (Cada 2.5 seg)</span>
+        </div>
+      </div>
+
+      <!-- Live Gauges Grid -->
+      <div class="gauges-grid mt-4">
+
+        <!-- CPU Gauge -->
+        <div class="glass-card gauge-card">
+          <div class="gauge-header">
+            <h4>Procesador (CPU)</h4>
+            <span class="gauge-chip" id="chip-cpu-usage">-- %</span>
+          </div>
+          <div class="circular-gauge-wrap">
+            <svg class="circular-gauge" viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+              <circle class="gauge-fill" id="gauge-cpu-fill" cx="60" cy="60" r="50"></circle>
+            </svg>
+            <div class="gauge-center-text">
+              <span class="g-num" id="live-cpu-val">0</span><span class="g-unit">%</span>
+            </div>
+          </div>
+          <span class="gauge-footer-note">Ryzen 5 5600G</span>
+        </div>
+
+        <!-- RAM Gauge -->
+        <div class="glass-card gauge-card">
+          <div class="gauge-header">
+            <h4>Memoria RAM</h4>
+            <span class="gauge-chip" id="chip-ram-usage">-- %</span>
+          </div>
+          <div class="circular-gauge-wrap">
+            <svg class="circular-gauge" viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+              <circle class="gauge-fill gauge-ram-fill" id="gauge-ram-fill" cx="60" cy="60" r="50"></circle>
+            </svg>
+            <div class="gauge-center-text">
+              <span class="g-num" id="live-ram-val">0</span><span class="g-unit">%</span>
+            </div>
+          </div>
+          <span class="gauge-footer-note" id="live-ram-details">-- GB usados de 16 GB</span>
+        </div>
+
+        <!-- GPU / Load Status Gauge -->
+        <div class="glass-card gauge-card">
+          <div class="gauge-header">
+            <h4>Tarjeta Gráfica (GPU)</h4>
+            <span class="gauge-chip" id="chip-gpu-status">Monitor</span>
+          </div>
+          <div class="circular-gauge-wrap">
+            <svg class="circular-gauge" viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+              <circle class="gauge-fill gauge-gpu-fill" id="gauge-gpu-fill" cx="60" cy="60" r="50"></circle>
+            </svg>
+            <div class="gauge-center-text">
+              <span class="g-num" id="live-gpu-val">60</span><span class="g-unit">Hz</span>
+            </div>
+          </div>
+          <span class="gauge-footer-note">Radeon RX 6650 XT</span>
+        </div>
+
+      </div>
+
+      <!-- Real-Time Wave Graph -->
+      <div class="glass-card mt-6">
+        <div class="card-header-flex">
+          <div>
+            <h3>Oscilograma de Carga en Vivo (Últimos Minutos)</h3>
+            <p class="section-desc">Línea de tiempo continua de CPU y RAM. Si inicias un juego, verás la curva elevarse aquí.</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot color-cpu"></span> CPU %</span>
+            <span class="legend-item"><span class="legend-dot color-ram"></span> RAM %</span>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="live-chart-canvas" width="900" height="240"></canvas>
+        </div>
+      </div>
+
+      <!-- Top Active Heavy Processes -->
+      <div class="glass-card mt-6">
+        <div class="card-header-flex">
+          <div>
+            <h3>Aplicaciones y Procesos Más Pesados en Este Momento</h3>
+            <p class="section-desc">Vigila qué programas están consumiendo más memoria RAM mientras juegas.</p>
+          </div>
+        </div>
+        <div class="processes-list" id="live-processes-list">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: GUÍA DE SOLUCIÓN PARA JUEGOS ==================== -->
+    <section id="tab-guide" class="tab-pane">
+      
+      <div class="guide-hero">
+        <h2>🛠️ Guía Paso a Paso: Cómo evitar que el juego te apague la PC</h2>
+        <p class="section-desc">
+          Esta guía está escrita en lenguaje cotidiano para que cualquier persona, sin importar sus conocimientos técnicos, pueda solucionar este problema en menos de 10 minutos.
+        </p>
+      </div>
+
+      <div class="guide-steps-grid">
+
+        <!-- Step 1 -->
+        <div class="glass-card step-card">
+          <div class="step-badge">PASO 1 • MÁS EFECTIVO</div>
+          <h3 class="step-title">Limita los FPS en el menú de opciones del juego</h3>
+          <p class="step-text">
+            <strong>¿Por qué funciona?</strong> Cuando dejas los FPS en "Ilimitados", la tarjeta RX 6650 XT intenta dibujar 150, 200 o más cuadros por segundo. Esto hace que su consumo de electricidad salte de golpe a 220W-250W, provocando que la fuente de poder se apague por protección.
+          </p>
+          <div class="step-how-to">
+            <div class="how-title">👉 ¿Cómo hacerlo?</div>
+            <ol>
+              <li>Abre el juego que te causa el problema.</li>
+              <li>Ve a <strong>Opciones / Ajustes &gt; Gráficos (o Pantalla)</strong>.</li>
+              <li>Busca la opción <strong>Límite de Fotogramas (FPS Limit)</strong> o <strong>V-Sync (Sincronización Vertical)</strong>.</li>
+              <li>Ponlo en <strong>60 FPS</strong> o <strong>75 FPS</strong> (igual que la frecuencia de tu monitor).</li>
+            </ol>
+            <div class="how-result">✅ <em>Resultado: La tarjeta gráfica trabajará descansada, consumirá 40% menos energía y no provocará el apagón.</em></div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="glass-card step-card">
+          <div class="step-badge">PASO 2 • SUAVIZAR PICOS</div>
+          <h3 class="step-title">Activa "Radeon Chill" en AMD Software Adrenalin</h3>
+          <p class="step-text">
+            <strong>¿Por qué funciona?</strong> AMD incluye una tecnología inteligente en su controlador que detecta cuando no estás moviendo el mouse rápido y baja la potencia al instante, enfriando la tarjeta y eliminando los picos de voltaje.
+          </p>
+          <div class="step-how-to">
+            <div class="how-title">👉 ¿Cómo hacerlo?</div>
+            <ol>
+              <li>Haz clic derecho en cualquier parte vacía de tu escritorio y selecciona <strong>AMD Software: Adrenalin Edition</strong> (o pulsa <kbd>Alt</kbd> + <kbd>R</kbd>).</li>
+              <li>Haz clic en la pestaña <strong>Juegos</strong> y luego en <strong>Gráficos</strong>.</li>
+              <li>Activa la casilla <strong>Radeon Chill</strong>.</li>
+              <li>Pon FPS Mínimo en <strong>60</strong> y FPS Máximo en <strong>75</strong>.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="glass-card step-card">
+          <div class="step-badge">PASO 3 • COMPROBACIÓN FÍSICA</div>
+          <h3 class="step-title">Revisa tu Fuente de Poder (PSU)</h3>
+          <p class="step-text">
+            <strong>¿Por qué ocurre?</strong> La combinación de tu procesador Ryzen 5 5600G y la gráfica Radeon RX 6650 XT requiere una fuente de buena calidad.
+          </p>
+          <div class="step-how-to">
+            <div class="how-title">👉 ¿Qué debes mirar?</div>
+            <ul>
+              <li>Abre la tapa lateral de tu gabinete y mira la calcomanía de la caja de donde salen los cables (la Fuente).</li>
+              <li><strong>Potencia recomendada:</strong> Debe ser de al menos <strong>550W o 650W</strong>.</li>
+              <li><strong>Certificación:</strong> Debe tener el sello <strong>80 Plus (White, Bronze o Gold)</strong>. Si es una fuente genérica sin marca de 400W o 500W, los picos de la gráfica la sobrecargan invariablemente.</li>
+              <li><strong>Cable PCIe:</strong> Asegúrate de que el cable de 8 pines conectado a la gráfica no tenga un conector doble colgando suelto o flojo.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="glass-card step-card">
+          <div class="step-badge">PASO 4 • TEMPERATURA Y POLVO</div>
+          <h3 class="step-title">Comprueba ventiladores y flujo de aire</h3>
+          <p class="step-text">
+            Si los ventiladores de la tarjeta gráfica o del procesador están llenos de pelusa o polvo, el calor no puede salir. A los 95°C el procesador o a los 110°C la gráfica apagan la máquina para salvarse.
+          </p>
+          <div class="step-how-to">
+            <div class="how-title">👉 Medidas sencillas:</div>
+            <ul>
+              <li>Comprueba visualmente que los ventiladores de la RX 6650 XT comiencen a girar cuando abres el juego (en reposo suelen estar apagados por diseño Zero-RPM).</li>
+              <li>Retira el polvo con una lata de aire comprimido o brocha suave sin presionar fuerte.</li>
+              <li>Si la PC tiene más de 1 o 2 años sin cambio de pasta térmica, un cambio de pasta en el procesador reduce entre 10°C y 15°C la temperatura de golpe.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="glass-card step-card">
+          <div class="step-badge">PASO 5 • ESTABILIDAD DE PLACA</div>
+          <h3 class="step-title">Tu placa tiene la BIOS F1 (Inicial)</h3>
+          <p class="step-text">
+            Tu placa madre es una <strong>Gigabyte B550M DS3H AC R2</strong> y tiene actualmente la versión de BIOS <strong>F1</strong> (la primera que salió de fábrica). Gigabyte lanza actualizaciones de BIOS que corrigen la estabilidad de voltajes y compatibilidad con tarjetas de video PCIe 4.0.
+          </p>
+          <div class="step-how-to">
+            <div class="how-title">👉 Recomendación:</div>
+            <p>Si tras limitar los FPS la máquina aún se apagara, pide a un técnico de confianza que te actualice la BIOS a la versión más reciente en la web oficial de Gigabyte.</p>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Modal for Full Screen Printable Report -->
+  <div id="print-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Informe de Diagnóstico Listo para Exportar</h3>
+        <button id="modal-close-btn" class="btn-icon">&times;</button>
+      </div>
+      <div class="modal-body" id="printable-area">
+        <!-- Rendered printable content -->
+      </div>
+      <div class="modal-footer">
+        <button id="btn-do-print" class="btn btn-primary">🖨️ Imprimir / Guardar en PDF</button>
+        <button id="btn-close-modal" class="btn btn-secondary">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <div class="footer-container">
+      <p>PC Hardware Detective • Desarrollado para monitoreo y protección de tu computadora contra apagados imprevistos.</p>
+      <p class="footer-sub">Datos obtenidos directamente desde WMI, CIM y Registros de Eventos Kernel de Windows.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

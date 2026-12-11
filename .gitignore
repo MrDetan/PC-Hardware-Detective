@@ -1,0 +1,6 @@
+# Datos locales de telemetría y configuración
+data/
+*.log
+*.lnk
+.DS_Store
+Thumbs.db

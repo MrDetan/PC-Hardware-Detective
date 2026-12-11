@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="glowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+  <!-- Shield Outline -->
+  <path d="M50 12 L82 24 C82 56 68 76 50 88 C32 76 18 56 18 24 Z" fill="#111827" stroke="url(#shieldGrad)" stroke-width="4" filter="url(#glow)"/>
+  
+  <!-- Cyber Circuit Elements -->
+  <circle cx="50" cy="50" r="22" stroke="rgba(255,255,255,0.15)" stroke-width="2" stroke-dasharray="4 4"/>
+  
+  <!-- Pulse Line (ECG / Telemetry) -->
+  <path d="M26 50 L38 50 L43 36 L49 64 L55 42 L60 54 L64 50 L74 50" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <!-- Search/Detective Magnifier Indicator -->
+  <circle cx="68" cy="34" r="8" stroke="#f43f5e" stroke-width="2.5" fill="none"/>
+  <line x1="74" y1="40" x2="80" y2="46" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+</svg>
